@@ -58,6 +58,7 @@ async function run() {
 
       // Check if asset exists and delete if overwrite is enabled
       if (overwriteExisting) {
+        console.log(`Checking for existing asset ${assetName} with release ID ${releaseInfo.release_id}`);
         const { data: existingAssets } = await octokit.repos.listReleaseAssets({
           owner: github.context.repo.owner,
           repo: github.context.repo.repo,
@@ -72,6 +73,8 @@ async function run() {
             repo: github.context.repo.repo,
             asset_id: existingAsset.id,
           });
+        } else {
+          console.log(`No existing asset named ${assetName} found.`);
         }
       }
 
