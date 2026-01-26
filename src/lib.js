@@ -20,6 +20,9 @@ async function run() {
     const assetPathsSt = core.getInput('asset_paths', { required: true });
     const overwriteExisting = core.getInput('overwrite_existing', { required: false }) === 'true';
 
+    console.log('value of overwrite_existing in core.getInput:', overwriteExisting);
+    console.log(`core.getInput('overwrite_existing', { required: false }):`, core.getInput('overwrite_existing', { required: false }));
+
     const assetPaths = JSON.parse(assetPathsSt)
     if(!assetPaths || assetPaths.length == 0) {
       core.setFailed("asset_paths must contain a JSON array of quoted paths");
