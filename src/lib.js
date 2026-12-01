@@ -1,11 +1,9 @@
-const core = require('@actions/core');
-const github = require('@actions/github');
-
-const path = require('path');
-const fs = require('fs');
-const { pathToFileURL } = require('url');
-const GetRelease = require('./get-release')
-const glob = require('glob')
+import * as core from '@actions/core';
+import * as github from '@actions/github';
+import path from 'path';
+import fs from 'fs';
+import glob from 'glob';
+import GetRelease from './get-release.js';
 
 async function run() {
   try {
@@ -21,7 +19,7 @@ async function run() {
     const overwriteExisting = core.getInput('overwrite_existing', { required: false }) === 'true';
 
     const assetPaths = JSON.parse(assetPathsSt)
-    if(!assetPaths || assetPaths.length == 0) {
+    if(!assetPaths || assetPaths.length == 0) {
       core.setFailed("asset_paths must contain a JSON array of quoted paths");
       return
     }
@@ -41,7 +39,7 @@ async function run() {
 
     core.debug(`Expanded paths: ${paths}`)
 
-    downloadURLs = []
+    let downloadURLs = []
     for(let i = 0; i < paths.length; i++) {
       let asset = paths[i];
 
@@ -59,16 +57,17 @@ async function run() {
       // Check if asset exists and delete if overwrite is enabled
       if (overwriteExisting) {
         console.log(`Checking for existing asset ${assetName} with release ID ${releaseInfo.release_id}`);
-        const { data: existingAssets } = await octokit.repos.listReleaseAssets({
+        const existingAssets = await octokit.paginate(octokit.rest.repos.listReleaseAssets, {
           owner: github.context.repo.owner,
           repo: github.context.repo.repo,
           release_id: releaseInfo.release_id,
+          per_page: 100,
         });
 
         const existingAsset = existingAssets.find(asset => asset.name === assetName);
         if (existingAsset) {
           console.log(`Deleting existing asset ${assetName}`);
-          await octokit.repos.deleteReleaseAsset({
+          await octokit.rest.repos.deleteReleaseAsset({
             owner: github.context.repo.owner,
             repo: github.context.repo.repo,
             asset_id: existingAsset.id,
@@ -83,7 +82,7 @@ async function run() {
       // Upload a release asset
       // API Documentation: https://developer.github.com/v3/repos/releases/#upload-a-release-asset
       // Octokit Documentation: https://octokit.github.io/rest.js/#octokit-routes-repos-upload-release-asset
-      const uploadAssetResponse = await octokit.repos.uploadReleaseAsset({
+      const uploadAssetResponse = await octokit.rest.repos.uploadReleaseAsset({
         url: uploadUrl,
         headers,
         name: assetName,
@@ -105,4 +104,4 @@ async function run() {
   }
 }
 
-module.exports = run;
+export default run;
